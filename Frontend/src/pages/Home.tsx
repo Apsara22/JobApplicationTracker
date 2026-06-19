@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { getApplications } from "../api/api";
+import { getApplications, updateApplication } from "../api/api";
 import { useNavigate } from 'react-router-dom';
+import toast from "react-hot-toast";
 import {
   FaSearch,
   FaBell,
@@ -8,7 +9,11 @@ import {
   FaBriefcase,
   FaPlus,
   FaChevronLeft,
-  FaChevronRight
+  FaChevronRight,
+  FaEye,
+  FaTimes,
+  FaCheckCircle,
+  FaPencilAlt
 } from 'react-icons/fa';
 
 const Home = () => {
@@ -23,6 +28,7 @@ const Home = () => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [dateFilter, setDateFilter] = useState("");
+  const [isUpdating, setIsUpdating] = useState(false);
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -51,7 +57,6 @@ const Home = () => {
     },
   ];
 
-
   const getStatusColor = (status: string) => {
     const colors = {
       'Applied': 'bg-blue-100 text-blue-700 border-blue-200',
@@ -65,9 +70,11 @@ const Home = () => {
   const handleAddJob = () => {
     navigate('/add-application');
   };
+  
   const handleAllJobs = () => {
     navigate("/jobs");
   };
+  
   const formatDate = (date: string) => {
     return new Date(date).toISOString().split("T")[0];
   };
@@ -90,9 +97,7 @@ const Home = () => {
     fetchJobs();
   }, []);
 
-
   //show the models
-
   const handleView = (job: any) => {
     setSelectedJob(job);
     setShowModal(true);
@@ -103,36 +108,73 @@ const Home = () => {
     setSelectedJob(null);
   };
 
-// filter code
-  const filteredJobs = jobs.filter((job) => {
-  const matchesSearch =
-    job.job_title.toLowerCase().includes(search.toLowerCase()) ||
-    job.company_name.toLowerCase().includes(search.toLowerCase());
+  // Handle status update from modal
+const handleStatusUpdate = async (newStatus: string) => {
+  if (!selectedJob) return;
 
-  const matchesStatus =
-    statusFilter === "" || job.status === statusFilter;
+  setIsUpdating(true);
 
-  const jobDate = new Date(job.applied_date);
-  const today = new Date();
+  try {
+    const result = await updateApplication(selectedJob.id, {
+      ...selectedJob,
+      status: newStatus,
+    });
 
-  let matchesDate = true;
+    if (result.success) {
+      toast.success("Status updated!");
 
-  if (dateFilter === "1day") {
-    matchesDate =
-      (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24) <= 1;
-  } else if (dateFilter === "1week") {
-    matchesDate =
-      (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24) <= 7;
-  } else if (dateFilter === "1month") {
-    matchesDate =
-      (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24) <= 30;
-  } else if (dateFilter === "3months") {
-    matchesDate =
-      (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24) <= 90;
+      // ✅ Update JOB LIST (IMPORTANT)
+      setJobs((prev) =>
+        prev.map((job) =>
+          job.id === selectedJob.id
+            ? { ...job, status: newStatus }
+            : job
+        )
+      );
+
+      // update modal selected job
+      setSelectedJob((prev: any) => ({
+        ...prev,
+        status: newStatus,
+      }));
+    }
+  } catch (error) {
+    toast.error("Update failed");
+  } finally {
+    setIsUpdating(false);
   }
+};
 
-  return matchesSearch && matchesStatus && matchesDate;
-});
+  // filter code
+  const filteredJobs = jobs.filter((job) => {
+    const matchesSearch =
+      job.job_title.toLowerCase().includes(search.toLowerCase()) ||
+      job.company_name.toLowerCase().includes(search.toLowerCase());
+
+    const matchesStatus =
+      statusFilter === "" || job.status === statusFilter;
+
+    const jobDate = new Date(job.applied_date);
+    const today = new Date();
+
+    let matchesDate = true;
+
+    if (dateFilter === "1day") {
+      matchesDate =
+        (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24) <= 1;
+    } else if (dateFilter === "1week") {
+      matchesDate =
+        (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24) <= 7;
+    } else if (dateFilter === "1month") {
+      matchesDate =
+        (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24) <= 30;
+    } else if (dateFilter === "3months") {
+      matchesDate =
+        (today.getTime() - jobDate.getTime()) / (1000 * 3600 * 24) <= 90;
+    }
+
+    return matchesSearch && matchesStatus && matchesDate;
+  });
 
   // Pagination logic
   const totalPages = Math.ceil(filteredJobs.length / itemsPerPage);
@@ -190,7 +232,7 @@ const Home = () => {
                   placeholder="Search jobs..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-56 px-4 py-1.5 pl-9 bg-gray-100 border border-gray-200 rounded-lg"
+                  className="w-56 px-4 py-1.5 pl-9 bg-gray-100 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-200"
                 />
                 <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
               </div>
@@ -262,16 +304,15 @@ const Home = () => {
                   placeholder="Search jobs, companies..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg"
+                  className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-200"
                 />
               </div>
 
-
-{/* Status filter */}
+              {/* Status filter */}
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg"
+                className="px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-400"
               >
                 <option value="">All Status</option>
                 <option value="Applied">Applied</option>
@@ -280,11 +321,11 @@ const Home = () => {
                 <option value="Rejected">Rejected</option>
               </select>
 
-{/* Date Filter */}
+              {/* Date Filter */}
               <select
                 value={dateFilter}
                 onChange={(e) => setDateFilter(e.target.value)}
-                className="px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg"
+                className="px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-400"
               >
                 <option value="">Date Posted</option>
                 <option value="1day">Last 1 Day</option>
@@ -332,7 +373,7 @@ const Home = () => {
                     </td>
 
                     <td className="px-6 py-4">
-                      <span className="px-3 py-1 rounded-full text-xs font-medium border">
+                      <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(job.status)}`}>
                         {job.status}
                       </span>
                     </td>
@@ -342,11 +383,14 @@ const Home = () => {
                     </td>
 
                     <td className="px-6 py-4">
+                      {/* Improved View Button */}
                       <button
                         onClick={() => handleView(job)}
-                        className="px-3 py-1 text-xs bg-blue-50 hover:bg-blue-100 text-blue-600 rounded"
+                        className="group relative inline-flex items-center gap-1.5 px-4 py-1.5 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white text-xs font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md hover:scale-105"
                       >
-                        View
+                        <FaEye className="text-xs group-hover:scale-110 transition-transform" />
+                        <span>View</span>
+                        <span className="absolute -top-1 -right-1 w-2 h-2 bg-blue-300 rounded-full animate-pulse"></span>
                       </button>
                     </td>
                   </tr>
@@ -389,11 +433,10 @@ const Home = () => {
                   <button
                     key={page}
                     onClick={() => goToPage(page)}
-                    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                      currentPage === page
+                    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${currentPage === page
                         ? "bg-blue-600 text-white"
                         : "text-gray-600 hover:bg-gray-100 border border-gray-200"
-                    }`}
+                      }`}
                   >
                     {page}
                   </button>
@@ -424,78 +467,126 @@ const Home = () => {
           </button>
         </div>
       </div>
-      {showModal && selectedJob && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
 
+      {/* Improved Modal */}
+      {showModal && selectedJob && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           {/* Blur Background */}
           <div
-            className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200"
             onClick={closeModal}
           ></div>
 
           {/* Card */}
-          <div className="relative bg-white rounded-xl shadow-xl w-full max-w-lg mx-4 p-6">
-
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-bold text-gray-800">
-                Application Details
-              </h2>
-
+          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 p-6 animate-in slide-in-from-bottom-4 duration-300">
+            {/* Header */}
+            <div className="flex justify-between items-center mb-6 pb-4 border-b border-gray-100">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-blue-50 rounded-lg">
+                  <FaBriefcase className="text-blue-600" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-gray-800">
+                    Application Details
+                  </h2>
+                  <p className="text-xs text-gray-500">View and manage application</p>
+                </div>
+              </div>
               <button
                 onClick={closeModal}
-                className="text-gray-500 hover:text-red-500 text-xl"
+                className="p-2 hover:bg-gray-100 rounded-lg transition-colors text-gray-400 hover:text-red-500"
               >
-                ✕
+                <FaTimes className="text-lg" />
               </button>
             </div>
 
+            {/* Content */}
             <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="col-span-2">
+                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Company Name</p>
+                  <p className="text-base font-semibold text-gray-800 mt-1">{selectedJob.company_name}</p>
+                </div>
 
-              <div>
-                <p className="text-sm text-gray-500">Company Name</p>
-                <p className="font-medium">{selectedJob.company_name}</p>
+                <div className="col-span-2">
+                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Job Title</p>
+                  <p className="text-base font-semibold text-gray-800 mt-1">{selectedJob.job_title}</p>
+                </div>
+
+                <div>
+                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Job Type</p>
+                  <p className="text-sm font-medium text-gray-700 mt-1">{selectedJob.job_type}</p>
+                </div>
+
+                <div>
+                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Status</p>
+                  <span className={`inline-block mt-1 px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(selectedJob.status)}`}>
+                    {selectedJob.status}
+                  </span>
+                </div>
+
+                <div className="col-span-2">
+                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Applied Date</p>
+                  <p className="text-sm font-medium text-gray-700 mt-1">
+                    {formatDate(selectedJob.applied_date)}
+                  </p>
+                </div>
+
+                <div className="col-span-2">
+                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Notes</p>
+                  <p className="text-sm text-gray-700 mt-1 bg-gray-50 p-3 rounded-lg border border-gray-100">
+                    {selectedJob.notes || "No notes available"}
+                  </p>
+                </div>
               </div>
-
-              <div>
-                <p className="text-sm text-gray-500">Job Title</p>
-                <p className="font-medium">{selectedJob.job_title}</p>
-              </div>
-
-              <div>
-                <p className="text-sm text-gray-500">Job Type</p>
-                <p className="font-medium">{selectedJob.job_type}</p>
-              </div>
-
-              <div>
-                <p className="text-sm text-gray-500">Status</p>
-                <p className="font-medium">{selectedJob.status}</p>
-              </div>
-
-              <div>
-                <p className="text-sm text-gray-500">Applied Date</p>
-                <p className="font-medium">
-                  {formatDate(selectedJob.applied_date)}
-                </p>
-              </div>
-
-              <div>
-                <p className="text-sm text-gray-500">Notes</p>
-                <p className="font-medium">
-                  {selectedJob.notes || "No notes available"}
-                </p>
-              </div>
-
             </div>
 
-            <div className="mt-6 text-right">
-              <button
-                onClick={closeModal}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-              >
-                Close
-              </button>
-            </div>
+            {/* Action Buttons */}
+            <div className="mt-6 pt-4 border-t border-gray-100">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={() => handleStatusUpdate("Applied")}
+                  disabled={isUpdating || selectedJob.status === "Applied"}
+                  className="flex-1 min-w-[80px] px-3 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 text-sm font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <FaCheckCircle className="inline mr-1.5 text-xs" />
+                  Applied
+                </button>
+                <button
+                  onClick={() => handleStatusUpdate("Interview")}
+                  disabled={isUpdating || selectedJob.status === "Interview"}
+                  className="flex-1 min-w-[80px] px-3 py-2 bg-purple-50 hover:bg-purple-100 text-purple-700 text-sm font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <FaCheckCircle className="inline mr-1.5 text-xs" />
+                  Interview
+                </button>
+                <button
+                  onClick={() => handleStatusUpdate("Offer")}
+                  disabled={isUpdating || selectedJob.status === "Offer"}
+                  className="flex-1 min-w-[80px] px-3 py-2 bg-green-50 hover:bg-green-100 text-green-700 text-sm font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <FaCheckCircle className="inline mr-1.5 text-xs" />
+                  Offer
+                </button>
+                <button
+                  onClick={() => handleStatusUpdate("Rejected")}
+                  disabled={isUpdating || selectedJob.status === "Rejected"}
+                  className="flex-1 min-w-[80px] px-3 py-2 bg-red-50 hover:bg-red-100 text-red-700 text-sm font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <FaCheckCircle className="inline mr-1.5 text-xs" />
+                  Rejected
+                </button>
+              </div>
 
+              <div className="mt-3 flex justify-end">
+                <button
+                  onClick={closeModal}
+                  className="px-6 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-lg transition-colors"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
