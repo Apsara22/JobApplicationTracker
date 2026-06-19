@@ -1,73 +1,65 @@
-# React + TypeScript + Vite
+#Job Application Tracker – Overview
+-The Job Application Tracker is a full-stack web application designed to help users organize and manage their job search in one place instead of using messy spreadsheets.
+-It allows users to add, update, view, and delete job applications while tracking their progress through different stages like Applied, Interviewing, Offered, and Rejected.
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+#Tech Used This Project
+1.Frontend
+-React.js / Next.js
+-React Router DOM
+-Axios (API calls)
+-Tailwind CSS / CSS (for UI styling)
+- Icons (FaSearch, FaBriefcase, etc.)
 
-Currently, two official plugins are available:
+2.Backend
+-Node.js
+-Express.js
+-REST API (CRUD operations)
+-JWT Authentication (if implemented)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+3.Database
+-PostgreSQL (preferred as per task)
+-Prisma Client for database queris
 
-## React Compiler
+4.Development Tools
+-dotenv (environment variables)
+-Nodemon (development server)
+-it & GitHub (version control)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
-## Expanding the ESLint configuration
+#installation Steps 
+-Clone the repository
+-Go to backend folder and run npm install
+-Create .env file and add DATABASE_URL, PORT, JWT_SECRET
+-Run Prisma setup: npx prisma migrate dev + npx prisma generate
+-Start backend: npm run dev
+-Go to frontend folder and run npm install
+-Start frontend: npm run dev
+-Open app in browser (localhost)
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+#How To Run Project
+Backend:
+-cd backend 
+-node index.js
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+Frontend:
+-cd frontend  
+-npm run dev
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Test the URL Link
+Create Job
+POST http://localhost:3000/api/applications
+📄 Get All Jobs
+GET http://localhost:3000/api/applications
+🔍 Get Single Job
+GET http://localhost:3000/api/applications/:id
+✏️ Update Job
+PUT http://localhost:3000/api/applications/:id
+❌ Delete Job
+DELETE http://localhost:3000/api/applications/:id
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+
+
+#Demo Link (Video)
