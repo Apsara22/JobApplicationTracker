@@ -1,4 +1,4 @@
-const BASE_URL = "https://job-application-tracker-685juzf4a-apsara22s-projects.vercel.app/";
+const BASE_URL = "http://localhost:3000/applications";
 
 // CREATE APPLICATION
 export const createApplication = async (data) => {
